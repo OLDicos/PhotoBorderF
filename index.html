@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>白边相框 · 照片加边框</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0B0B0D">
+<link rel="icon" type="image/png" href="app-192.png">
+<link rel="apple-touch-icon" href="app-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="白边相框">
+<style>
+  :root{
+    --gold:#C3A46A;
+    --gold-2:#D8BC85;
+    --ink:#ECECEF;
+    --sub:#8A8A94;
+    --line:#26262C;
+    --bg:#0B0B0D;
+    --panel:#131316;
+    --field:#17171B;
+  }
+  *{box-sizing:border-box}
+  html{color-scheme:dark}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+    color:var(--ink);
+    background:var(--bg);
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ---------- 顶栏 ---------- */
+  .topbar{
+    height:60px;
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:0 22px;
+    background:#101014;
+    border-bottom:1px solid #202027;
+    color:#fff;
+    flex:none;
+  }
+  .logo{
+    width:28px;height:28px;border-radius:8px;position:relative;flex:none;
+    background:linear-gradient(145deg,#E6D1A4,#B08A47);
+    box-shadow:0 2px 10px rgba(195,164,106,.25);
+  }
+  .logo::after{
+    content:"";position:absolute;inset:7px;border-radius:3px;background:#101014;
+  }
+  .brand{font-size:16px;font-weight:600;letter-spacing:.5px}
+  .brand small{display:block;font-size:11px;font-weight:400;opacity:.5;letter-spacing:.2px;margin-top:1px}
+  .topbar .spacer{flex:1}
+  .top-btn{
+    border:1px solid rgba(255,255,255,.14);
+    background:rgba(255,255,255,.05);
+    color:#E6E6EA;border-radius:9px;padding:8px 15px;font-size:13px;cursor:pointer;
+    transition:.16s;
+  }
+  .top-btn:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.24)}
+  .top-btn.solid{background:var(--gold);color:#141416;border-color:var(--gold);font-weight:600}
+  .top-btn.solid:hover{background:var(--gold-2);border-color:var(--gold-2)}
+
+  /* ---------- 主体 ---------- */
+  .app{display:flex;height:calc(100vh - 60px);overflow:hidden}
+
+  .panel{
+    width:334px;flex:none;
+    background:var(--panel);border-right:1px solid var(--line);
+    padding:18px 18px 26px;
+    overflow-y:auto;
+    scrollbar-width:thin;
+  }
+  .panel::-webkit-scrollbar{width:8px}
+  .panel::-webkit-scrollbar-thumb{background:#2C2C34;border-radius:8px}
+
+  .sec{margin-bottom:20px}
+  .sec-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:9px}
+  .sec-title{font-size:12px;color:var(--sub);letter-spacing:.1em}
+  .sec-val{font-size:12px;color:var(--gold-2);font-variant-numeric:tabular-nums}
+  .hint{font-size:11.5px;color:#6F6F79;margin:8px 0 0;line-height:1.6}
+  .mt{margin-top:14px}
+
+  .row{display:flex;gap:8px}
+  .btn{
+    display:flex;align-items:center;justify-content:center;gap:6px;
+    width:100%;padding:10px 12px;border-radius:10px;font-size:13.5px;
+    border:1px solid var(--line);background:var(--field);color:#D7D7DE;cursor:pointer;
+    transition:.15s;font-family:inherit;
+  }
+  .btn:hover{border-color:#3A3A44;background:#1F1F25}
+  .btn.primary{background:var(--gold);border-color:var(--gold);color:#141416;font-weight:600}
+  .btn.primary:hover{background:var(--gold-2)}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .btn.sm{padding:9px 10px;font-size:13px}
+
+  .chips{display:flex;flex-wrap:wrap;gap:7px}
+  .chip{
+    border:1px solid var(--line);background:var(--field);color:#C6C6CF;
+    border-radius:9px;padding:7px 12px;font-size:13px;cursor:pointer;
+    transition:.15s;font-family:inherit;line-height:1;
+  }
+  .chip:hover{border-color:#3A3A44}
+  .chip.active{background:var(--gold);border-color:var(--gold);color:#141416;font-weight:600}
+
+  .ratio-input{display:none;align-items:center;gap:6px;margin-top:9px}
+  .ratio-input.show{display:flex}
+  .ratio-input input{
+    width:62px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;
+    background:var(--field);font-size:13px;font-family:inherit;color:var(--ink);outline:none;
+  }
+  .ratio-input input:focus{border-color:var(--gold)}
+  .ratio-input .colon{color:#55555F}
+  .ratio-input .tag{font-size:11.5px;color:#6F6F79}
+
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:4px;
+    background:#26262C;outline:none;margin:6px 0 2px;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:16px;height:16px;border-radius:50%;
+    background:#0E0E11;border:2px solid var(--gold);cursor:pointer;
+    box-shadow:0 0 0 3px rgba(195,164,106,.16);
+  }
+  input[type=range]::-moz-range-thumb{
+    width:14px;height:14px;border-radius:50%;background:#0E0E11;
+    border:2px solid var(--gold);cursor:pointer;
+  }
+  input[type=range]:disabled{opacity:.35}
+
+  .swatches{display:flex;gap:9px;align-items:center}
+  .sw{
+    width:28px;height:28px;border-radius:50%;border:1px solid #33333C;
+    cursor:pointer;padding:0;transition:.15s;
+  }
+  .sw:hover{transform:scale(1.06)}
+  .sw.active{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--gold)}
+  input[type=color]{
+    width:34px;height:28px;padding:2px;border:1px solid var(--line);
+    border-radius:8px;background:var(--field);cursor:pointer;
+  }
+
+  .switch{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;color:#B9B9C2;cursor:pointer;user-select:none}
+  .switch input{appearance:none;-webkit-appearance:none;width:34px;height:20px;border-radius:20px;background:#2B2B32;position:relative;cursor:pointer;transition:.18s;outline:none;margin:0}
+  .switch input::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#E9E9ED;transition:.18s;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+  .switch input:checked{background:var(--gold)}
+  .switch input:checked::after{left:16px}
+
+  .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:3px}
+  .seg button{
+    flex:1;padding:9px 0;border:0;background:var(--field);font-size:13px;color:#B9B9C2;
+    cursor:pointer;font-family:inherit;transition:.15s;
+  }
+  .seg button+button{border-left:1px solid var(--line)}
+  .seg button.active{background:var(--gold);color:#141416;font-weight:600}
+
+  .num-input{
+    width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:9px;
+    background:var(--field);font-size:13px;font-family:inherit;color:var(--ink);outline:none;margin-top:8px;display:none;
+  }
+  .num-input.show{display:block}
+  .num-input:focus{border-color:var(--gold)}
+
+  .out-info{
+    margin-top:10px;padding:9px 11px;border-radius:9px;
+    background:#191920;color:#A6A6B1;font-size:12px;
+    font-variant-numeric:tabular-nums;text-align:center;
+  }
+  .actions{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+
+  /* ---------- 舞台 ---------- */
+  .stage{
+    flex:1;position:relative;display:flex;align-items:center;justify-content:center;
+    padding:40px 40px 110px;overflow:hidden;
+    background-color:#08080A;
+    background-image:radial-gradient(#1B1B21 1px,transparent 1px);
+    background-size:18px 18px;
+  }
+  .stage.dragover{background-color:#0F0F14;background-image:radial-gradient(#2B2B35 1px,transparent 1px)}
+
+  .canvas-wrap{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:100%;max-height:100%}
+  #preview{
+    display:block;max-width:100%;max-height:100%;
+    box-shadow:0 18px 46px rgba(0,0,0,.7);
+    border-radius:2px;
+  }
+  #preview.hide{display:none}
+  .size-label{
+    font-size:11.5px;color:#8B8B96;font-variant-numeric:tabular-nums;
+    background:rgba(22,22,27,.85);padding:3px 10px;border-radius:20px;
+  }
+
+  .dropzone{
+    position:absolute;inset:0;display:none;
+    align-items:center;justify-content:center;padding:30px;
+  }
+  .dropzone.show{display:flex}
+  .dz-box{
+    border:2px dashed #33333D;border-radius:18px;background:rgba(18,18,22,.9);
+    padding:44px 56px;text-align:center;transition:.18s;cursor:pointer;
+  }
+  .stage.dragover .dz-box{border-color:var(--gold);background:#15151A;transform:scale(1.02)}
+  .dz-icon{
+    width:46px;height:46px;line-height:42px;margin:0 auto 14px;
+    border-radius:14px;background:#1C1C23;color:var(--gold);
+    font-size:24px;font-weight:300;
+  }
+  .dz-title{font-size:15px;color:#DADAE1;margin-bottom:6px}
+  .dz-sub{font-size:12px;color:#74747E}
+
+  /* ---------- 缩略图 ---------- */
+  .thumbs{
+    position:absolute;left:50%;bottom:16px;transform:translateX(-50%);
+    display:none;gap:8px;padding:8px 10px;max-width:84%;
+    background:rgba(20,20,25,.94);border:1px solid var(--line);
+    border-radius:13px;box-shadow:0 8px 24px rgba(0,0,0,.5);
+    overflow-x:auto;
+  }
+  .thumbs.show{display:flex}
+  .thumb{
+    position:relative;width:48px;height:48px;border-radius:9px;flex:none;
+    overflow:hidden;cursor:pointer;border:2px solid transparent;transition:.15s;
+    background:#1C1C22;
+  }
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .thumb.active{border-color:var(--gold)}
+  .thumb-del{
+    position:absolute;top:1px;right:1px;width:15px;height:15px;line-height:13px;
+    border-radius:50%;border:0;background:rgba(8,8,10,.72);color:#fff;
+    font-size:11px;cursor:pointer;padding:0;display:none;
+  }
+  .thumb:hover .thumb-del{display:block}
+
+  /* ---------- 提示条 ---------- */
+  .toast{
+    position:fixed;left:50%;bottom:34px;transform:translateX(-50%) translateY(12px);
+    background:rgba(240,240,244,.96);color:#101014;font-size:13px;
+    padding:10px 18px;border-radius:22px;opacity:0;pointer-events:none;
+    transition:.24s;z-index:99;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  @media (max-width:860px){
+    .app{flex-direction:column;height:auto;overflow:visible}
+    .panel{width:100%;order:2;border-right:0;border-top:1px solid var(--line)}
+    .stage{height:52vh;order:1;padding:20px 20px 84px}
+    .topbar{height:54px;padding:0 14px}
+    .brand{font-size:15px}
+  }
+  @media (max-width:480px){
+    .panel{padding:14px 14px 22px}
+    .sec{margin-bottom:16px}
+    .chip{padding:8px 11px;font-size:12.5px}
+    .btn{padding:11px 12px}
+    .stage{height:46vh;padding:14px 14px 74px}
+    .thumbs{bottom:10px;max-width:92%}
+    .dz-box{padding:34px 30px}
+    .brand small{display:none}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="logo"></div>
+  <div class="brand">白边相框<small>照片加边框 · 本地处理不上传</small></div>
+  <div class="spacer"></div>
+  <button class="top-btn solid" id="pickTop">导入图片</button>
+</header>
+
+<main class="app">
+  <aside class="panel">
+    <section class="sec">
+      <div class="sec-head">
+        <span class="sec-title">图片</span>
+        <span class="sec-val" id="imgMeta">未导入</span>
+      </div>
+      <div class="row">
+        <button class="btn primary sm" id="pickBtn">选择图片</button>
+        <button class="btn sm" id="clearBtn">清空</button>
+      </div>
+      <p class="hint">可拖拽到右侧、Ctrl+V 粘贴，也能一次选多张</p>
+    </section>
+
+    <section class="sec">
+      <div class="sec-title" style="margin-bottom:9px">画布比例</div>
+      <div class="chips" id="ratioChips">
+        <button class="chip" data-ratio="orig">原图</button>
+        <button class="chip" data-ratio="1:1">1:1</button>
+        <button class="chip" data-ratio="4:3">4:3</button>
+        <button class="chip" data-ratio="3:4">3:4</button>
+        <button class="chip" data-ratio="16:9">16:9</button>
+        <button class="chip" data-ratio="custom">自选</button>
+      </div>
+      <div class="ratio-input" id="ratioCustom">
+        <input type="number" id="rw" min="1" max="100" step="1" value="5">
+        <span class="colon">:</span>
+        <input type="number" id="rh" min="1" max="100" step="1" value="7">
+        <span class="tag">宽 : 高</span>
+      </div>
+    </section>
+
+    <section class="sec">
+      <div class="sec-title" style="margin-bottom:9px">边框风格</div>
+      <div class="chips" id="styleChips">
+        <button class="chip" data-style="thin">极细</button>
+        <button class="chip" data-style="normal">常规</button>
+        <button class="chip" data-style="wide">宽留白</button>
+        <button class="chip" data-style="polaroid">拍立得</button>
+      </div>
+    </section>
+
+    <section class="sec">
+      <div class="sec-head">
+        <span class="sec-title">边距</span>
+        <span class="sec-val" id="padVal">4%</span>
+      </div>
+      <input type="range" id="padRange" min="0" max="16" step="0.5" value="4">
+    </section>
+
+    <section class="sec">
+      <div class="sec-title" style="margin-bottom:9px">边框颜色</div>
+      <div class="swatches" id="swatches">
+        <button class="sw" data-color="#FFFFFF" style="background:#FFFFFF" title="纯白"></button>
+        <button class="sw" data-color="#0B0B0C" style="background:#0B0B0C" title="纯黑"></button>
+        <button class="sw" data-color="#F5EFE4" style="background:#F5EFE4" title="米白"></button>
+        <button class="sw" data-color="#E8EBF0" style="background:#E8EBF0" title="浅灰"></button>
+        <input type="color" id="colorPick" value="#ffffff" title="自定义颜色">
+      </div>
+    </section>
+
+    <section class="sec">
+      <div class="sec-head">
+        <span class="sec-title">圆角</span>
+        <span class="sec-val" id="radVal">0%</span>
+      </div>
+      <input type="range" id="radRange" min="0" max="10" step="0.5" value="0">
+      <label class="switch">
+        <input type="checkbox" id="shadowChk">
+        <span>照片投影</span>
+      </label>
+    </section>
+
+    <section class="sec">
+      <div class="sec-title" style="margin-bottom:9px">导出</div>
+      <div class="seg" id="fmtSeg">
+        <button data-fmt="jpeg" class="active">JPG</button>
+        <button data-fmt="png">PNG</button>
+      </div>
+      <div class="sec-head mt">
+        <span class="sec-title">质量</span>
+        <span class="sec-val" id="qVal">92%</span>
+      </div>
+      <input type="range" id="qRange" min="50" max="100" step="1" value="92">
+      <div class="sec-head mt">
+        <span class="sec-title">输出尺寸（长边）</span>
+      </div>
+      <div class="chips" id="sizeChips">
+        <button class="chip" data-size="orig">原图</button>
+        <button class="chip" data-size="1080">1080</button>
+        <button class="chip" data-size="2048">2048</button>
+        <button class="chip" data-size="custom">自选</button>
+      </div>
+      <input type="number" id="customLong" class="num-input" min="200" max="12000" step="10" value="1440" placeholder="输入长边像素，如 1440">
+      <div class="out-info" id="outInfo">—</div>
+      <div class="actions">
+        <button class="btn primary" id="saveBtn" disabled>下载图片</button>
+        <button class="btn" id="copyBtn" disabled>复制到剪贴板</button>
+        <button class="btn" id="batchBtn" disabled>批量导出全部</button>
+      </div>
+    </section>
+  </aside>
+
+  <section class="stage" id="stage">
+    <div class="canvas-wrap">
+      <canvas id="preview" class="hide"></canvas>
+      <div class="size-label" id="sizeLabel">—</div>
+    </div>
+
+    <div class="thumbs" id="thumbs"></div>
+
+    <div class="dropzone show" id="dropzone">
+      <div class="dz-box" id="dzBox">
+        <div class="dz-icon">＋</div>
+        <div class="dz-title">拖入照片，或点这里选择</div>
+        <div class="dz-sub">支持 JPG / PNG / WebP，可一次选多张</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+<input type="file" id="fileInput" accept="image/*" multiple hidden>
+
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  var stage = $('stage');
+  var preview = $('preview');
+  var sizeLabel = $('sizeLabel');
+  var dropzone = $('dropzone');
+  var thumbsEl = $('thumbs');
+  var outInfo = $('outInfo');
+  var toastEl = $('toast');
+
+  // 边框风格对应的边距百分比（按照片短边计算）
+  var STYLE_PRESETS = { thin: 1.6, normal: 4, wide: 8.5, polaroid: 6 };
+  var SAVE_KEY = 'photo-frame-settings-v1';
+
+  var DEF = {
+    ratioMode: 'orig', customW: 5, customH: 7,
+    padPct: 4, styleId: 'normal', color: '#FFFFFF',
+    radiusPct: 0, shadow: false,
+    format: 'jpeg', quality: 92, sizeMode: 'orig', customLong: 1440
+  };
+
+  var state = (function () {
+    var saved = {};
+    try { saved = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') || {}; } catch (e) { saved = {}; }
+    var s = {};
+    for (var k in DEF) { s[k] = Object.prototype.hasOwnProperty.call(saved, k) ? saved[k] : DEF[k]; }
+    return s;
+  })();
+
+  var images = [];   // { name, bitmap, url }
+  var current = 0;
+  var dragDepth = 0;
+  var rafId = null;
+
+  /* ================= 参数与几何 ================= */
+
+  function saveSettings() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) { /* 忽略隐私模式下的写入失败 */ }
+  }
+
+  function currentImage() { return images[current] || null; }
+
+  function targetRatio(img) {
+    var r;
+    if (state.ratioMode === 'orig') {
+      r = img.bitmap.width / img.bitmap.height;
+    } else if (state.ratioMode === 'custom') {
+      r = (Number(state.customW) || 5) / (Number(state.customH) || 7);
+    } else {
+      var parts = String(state.ratioMode).split(':');
+      r = Number(parts[0]) / Number(parts[1]);
+    }
+    // 防止极端比例把画布撑得过大
+    return Math.min(20, Math.max(0.05, r));
+  }
+
+  // 计算：裁切区域 + 边框后的画布尺寸（单位=照片像素）
+  function computeGeom(img) {
+    var bmp = img.bitmap;
+    var r = targetRatio(img);
+    var sw = bmp.width, sh = bmp.height, sx = 0, sy = 0;
+
+    // 居中裁切到目标比例
+    if (sw / sh > r) { sx = (sw - sh * r) / 2; sw = sh * r; }
+    else if (sw / sh < r) { sy = (sh - sw / r) / 2; sh = sw / r; }
+
+    var short = Math.min(sw, sh);
+    var p = short * state.padPct / 100;
+
+    var padX, padTop, padBottom;
+    if (state.styleId === 'polaroid') {
+      var base = Math.max(p, short * 0.02);
+      padX = base;
+      padTop = base;
+      padBottom = base * 3.2;
+    } else {
+      // 纵向边距 = 横向边距 / 比例，保证「照片 + 边框」整体仍是目标比例
+      padX = p;
+      padTop = p / r;
+      padBottom = p / r;
+    }
+
+    return {
+      sx: sx, sy: sy, sw: sw, sh: sh,
+      x: padX, y: padTop, w: sw, h: sh,
+      W: sw + padX * 2,
+      H: sh + padTop + padBottom
+    };
+  }
+
+  // 导出缩放比：保持原图 or 指定长边
+  function exportScale(g) {
+    if (state.sizeMode === 'orig') return 1;
+    var target = state.sizeMode === 'custom'
+      ? Math.max(200, Number(state.customLong) || 1440)
+      : Number(state.sizeMode);
+    var long = Math.max(g.W, g.H);
+    return target / long;
+  }
+
+  /* ================= 绘制 ================= */
+
+  function roundRect(ctx, x, y, w, h, r) {
+    r = Math.max(0, Math.min(r, Math.min(w, h) / 2));
+    ctx.beginPath();
+    if (r <= 0.01) { ctx.rect(x, y, w, h); return; }
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function drawFramed(ctx, img, s) {
+    var g = computeGeom(img);
+    var W = ctx.canvas.width, H = ctx.canvas.height;
+
+    ctx.save();
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = state.color;
+    ctx.fillRect(0, 0, W, H);
+
+    var x = g.x * s, y = g.y * s, w = g.w * s, h = g.h * s;
+    var rad = Math.min(w, h) * state.radiusPct / 100;
+
+    // 投影画在照片下方，只露出边缘的一圈
+    if (state.shadow) {
+      ctx.save();
+      ctx.shadowColor = 'rgba(12, 26, 46, 0.34)';
+      ctx.shadowBlur = Math.max(2, 12 * s);
+      ctx.shadowOffsetY = Math.max(1, 3 * s);
+      ctx.fillStyle = state.color;
+      roundRect(ctx, x, y, w, h, rad);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.save();
+    roundRect(ctx, x, y, w, h, rad);
+    ctx.clip();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img.bitmap, g.sx, g.sy, g.sw, g.sh, x, y, w, h);
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  /* ================= 预览 ================= */
+
+  function schedulePreview() {
+    if (rafId) return;
+    rafId = requestAnimationFrame(function () {
+      rafId = null;
+      drawPreview();
+    });
+  }
+
+  function drawPreview() {
+    var img = currentImage();
+
+    if (!img) {
+      preview.classList.add('hide');
+      dropzone.classList.add('show');
+      thumbsEl.classList.remove('show');
+      sizeLabel.textContent = '—';
+      outInfo.textContent = '—';
+      updateMeta();
+      updateButtons();
+      return;
+    }
+
+    preview.classList.remove('hide');
+    dropzone.classList.remove('show');
+
+    var g = computeGeom(img);
+    var box = stage.getBoundingClientRect();
+    var availW = Math.max(120, box.width - 96);
+    var availH = Math.max(120, box.height - 140);
+    var fit = Math.min(availW / g.W, availH / g.H);
+
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var cssW = Math.max(24, Math.round(g.W * fit));
+    var cssH = Math.max(24, Math.round(g.H * fit));
+
+    preview.style.width = cssW + 'px';
+    preview.style.height = cssH + 'px';
+    preview.width = Math.round(cssW * dpr);
+    preview.height = Math.round(cssH * dpr);
+
+    drawFramed(preview.getContext('2d'), img, fit * dpr);
+
+    sizeLabel.textContent = '预览 ' + Math.round(g.W) + ' × ' + Math.round(g.H) + ' px';
+
+    var es = exportScale(g);
+    outInfo.textContent = '导出 ' + Math.round(g.W * es) + ' × ' + Math.round(g.H * es) + ' px · '
+      + (state.format === 'png' ? 'PNG' : 'JPG');
+
+    updateMeta();
+    updateButtons();
+  }
+
+  function updateMeta() {
+    $('imgMeta').textContent = images.length
+      ? (current + 1) + ' / ' + images.length + ' 张'
+      : '未导入';
+  }
+
+  function updateButtons() {
+    var has = images.length > 0;
+    $('saveBtn').disabled = !has;
+    $('copyBtn').disabled = !has;
+    $('batchBtn').disabled = images.length < 1;
+    $('clearBtn').disabled = !has;
+  }
+
+  /* ================= 导入图片 ================= */
+
+  function decodeImage(file) {
+    if (window.createImageBitmap) {
+      return createImageBitmap(file, { imageOrientation: 'from-image' })
+        .catch(function () { return decodeViaImg(file); });
+    }
+    return decodeViaImg(file);
+  }
+
+  function decodeViaImg(file) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      img.onload = function () { resolve(img); };
+      img.onerror = function () { reject(new Error('decode failed')); };
+      img.src = URL.createObjectURL(file);
+    });
+  }
+
+  function addFiles(fileList) {
+    var files = Array.prototype.slice.call(fileList).filter(function (f) {
+      return f && f.type && f.type.indexOf('image/') === 0;
+    });
+    if (!files.length) { toast('没有识别到图片文件'); return; }
+
+    var startIndex = images.length;
+    var done = 0;
+
+    files.forEach(function (file) {
+      decodeImage(file).then(function (bmp) {
+        images.push({
+          name: file.name,
+          bitmap: bmp,
+          url: URL.createObjectURL(file)
+        });
+        done++;
+        if (done === files.length) {
+          current = startIndex;          // 跳到新导入的第一张
+          renderThumbs();
+          drawPreview();
+          toast('已导入 ' + files.length + ' 张');
+        }
+      }).catch(function () {
+        done++;
+        toast('有图片无法读取：' + file.name);
+      });
+    });
+  }
+
+  function renderThumbs() {
+    thumbsEl.innerHTML = '';
+    if (!images.length) {
+      thumbsEl.classList.remove('show');
+      return;
+    }
+    thumbsEl.classList.add('show');
+
+    images.forEach(function (item, i) {
+      var d = document.createElement('div');
+      d.className = 'thumb' + (i === current ? ' active' : '');
+      d.dataset.index = String(i);
+
+      var im = document.createElement('img');
+      im.src = item.url;
+      im.alt = item.name || ('图片' + (i + 1));
+      d.appendChild(im);
+
+      var del = document.createElement('button');
+      del.className = 'thumb-del';
+      del.type = 'button';
+      del.textContent = '×';
+      del.title = '移除';
+      del.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        removeImage(i);
+      });
+      d.appendChild(del);
+
+      d.addEventListener('click', function () {
+        current = i;
+        renderThumbs();
+        drawPreview();
+      });
+
+      thumbsEl.appendChild(d);
+    });
+  }
+
+  function removeImage(i) {
+    var item = images[i];
+    if (item && item.url) URL.revokeObjectURL(item.url);
+    images.splice(i, 1);
+    if (current >= images.length) current = Math.max(0, images.length - 1);
+    renderThumbs();
+    drawPreview();
+  }
+
+  function clearAll() {
+    images.forEach(function (it) { if (it.url) URL.revokeObjectURL(it.url); });
+    images.length = 0;
+    current = 0;
+    renderThumbs();
+    drawPreview();
+  }
+
+  /* ================= 导出 ================= */
+
+  function mimeType() { return state.format === 'png' ? 'image/png' : 'image/jpeg'; }
+
+  function baseName(img) {
+    var n = (img && img.name) || 'photo';
+    return n.replace(/\.[^.]+$/, '') || 'photo';
+  }
+
+  function renderBlob(img) {
+    var g = computeGeom(img);
+    var s = exportScale(g);
+    var c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(g.W * s));
+    c.height = Math.max(1, Math.round(g.H * s));
+    drawFramed(c.getContext('2d'), img, s);
+
+    return new Promise(function (resolve, reject) {
+      c.toBlob(function (blob) {
+        if (blob) resolve({ blob: blob, w: c.width, h: c.height });
+        else reject(new Error('导出失败'));
+      }, mimeType(), state.quality / 100);
+    });
+  }
+
+  function saveBlob(blob, filename) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+  }
+
+  function saveCurrent() {
+    var img = currentImage();
+    if (!img) return;
+    renderBlob(img).then(function (res) {
+      var ext = state.format === 'png' ? 'png' : 'jpg';
+      saveBlob(res.blob, baseName(img) + '_' + res.w + 'x' + res.h + '.' + ext);
+      toast('已保存 ' + res.w + ' × ' + res.h);
+    }).catch(function () { toast('导出失败，请换一张图试试'); });
+  }
+
+  function copyCurrent() {
+    var img = currentImage();
+    if (!img) return;
+    if (!navigator.clipboard || !window.ClipboardItem) {
+      toast('当前浏览器不支持复制，请用下载');
+      return;
+    }
+    var g = computeGeom(img);
+    var s = exportScale(g);
+    var c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(g.W * s));
+    c.height = Math.max(1, Math.round(g.H * s));
+    drawFramed(c.getContext('2d'), img, s);
+
+    c.toBlob(function (blob) {
+      if (!blob) { toast('复制失败'); return; }
+      navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
+        .then(function () { toast('已复制到剪贴板'); })
+        .catch(function () { toast('复制失败，请用下载'); });
+    }, 'image/png');
+  }
+
+  function exportAll() {
+    if (!images.length) return;
+    var list = images.slice();
+    var i = 0;
+
+    function next() {
+      if (i >= list.length) { toast('全部导出完成'); return; }
+      var img = list[i];
+      toast('正在导出 ' + (i + 1) + ' / ' + list.length);
+      renderBlob(img).then(function (res) {
+        var ext = state.format === 'png' ? 'png' : 'jpg';
+        saveBlob(res.blob, baseName(img) + '_' + res.w + 'x' + res.h + '.' + ext);
+        i++;
+        setTimeout(next, 420);   // 间隔一下，避免浏览器拦截连续下载
+      }).catch(function () {
+        i++;
+        setTimeout(next, 200);
+      });
+    }
+    next();
+  }
+
+  /* ================= 提示 ================= */
+
+  var toastTimer = null;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 1800);
+  }
+
+  /* ================= 界面同步 ================= */
+
+  // 给一组 chip 标记选中项
+  function markActive(containerId, attr, value) {
+    var list = $(containerId).querySelectorAll('.chip');
+    for (var i = 0; i < list.length; i++) {
+      list[i].classList.toggle('active', list[i].dataset[attr] === value);
+    }
+  }
+
+  function syncRatioUI() {
+    markActive('ratioChips', 'ratio', state.ratioMode);
+    $('ratioCustom').classList.toggle('show', state.ratioMode === 'custom');
+  }
+
+  function syncSizeUI() {
+    markActive('sizeChips', 'size', state.sizeMode);
+    $('customLong').classList.toggle('show', state.sizeMode === 'custom');
+  }
+
+  function syncUI() {
+    // 比例
+    syncRatioUI();
+    $('rw').value = state.customW;
+    $('rh').value = state.customH;
+
+    // 风格
+    var sc = $('styleChips').querySelectorAll('.chip');
+    for (var j = 0; j < sc.length; j++) {
+      sc[j].classList.toggle('active', sc[j].dataset.style === state.styleId);
+    }
+
+    // 边距
+    $('padRange').value = state.padPct;
+    $('padVal').textContent = state.padPct + '%';
+
+    // 颜色
+    var sws = $('swatches').querySelectorAll('.sw');
+    for (var k = 0; k < sws.length; k++) {
+      sws[k].classList.toggle('active', sws[k].dataset.color.toUpperCase() === String(state.color).toUpperCase());
+    }
+    $('colorPick').value = String(state.color).toLowerCase();
+
+    // 圆角 / 投影
+    $('radRange').value = state.radiusPct;
+    $('radVal').textContent = state.radiusPct + '%';
+    $('shadowChk').checked = !!state.shadow;
+
+    // 导出格式
+    var fbtns = $('fmtSeg').querySelectorAll('button');
+    for (var m = 0; m < fbtns.length; m++) {
+      fbtns[m].classList.toggle('active', fbtns[m].dataset.fmt === state.format);
+    }
+    $('qRange').value = state.quality;
+    $('qVal').textContent = state.quality + '%';
+    $('qRange').disabled = state.format === 'png';
+
+    // 输出尺寸
+    syncSizeUI();
+    $('customLong').value = state.customLong;
+  }
+
+  /* ================= 事件绑定 ================= */
+
+  // 选择图片
+  $('fileInput').addEventListener('change', function (e) {
+    if (e.target.files && e.target.files.length) addFiles(e.target.files);
+    e.target.value = '';
+  });
+  $('pickBtn').addEventListener('click', function () { $('fileInput').click(); });
+  $('pickTop').addEventListener('click', function () { $('fileInput').click(); });
+  $('dzBox').addEventListener('click', function () { $('fileInput').click(); });
+  $('clearBtn').addEventListener('click', clearAll);
+
+  // 比例
+  $('ratioChips').addEventListener('click', function (e) {
+    var btn = e.target.closest('.chip');
+    if (!btn) return;
+    state.ratioMode = btn.dataset.ratio;
+    syncUI(); saveSettings(); schedulePreview();
+  });
+  $('rw').addEventListener('input', function () {
+    var v = Number(this.value);
+    if (v >= 1) state.customW = v;
+    state.ratioMode = 'custom';
+    syncRatioUI(); saveSettings(); schedulePreview();
+  });
+  $('rh').addEventListener('input', function () {
+    var v = Number(this.value);
+    if (v >= 1) state.customH = v;
+    state.ratioMode = 'custom';
+    syncRatioUI(); saveSettings(); schedulePreview();
+  });
+
+  // 风格
+  $('styleChips').addEventListener('click', function (e) {
+    var btn = e.target.closest('.chip');
+    if (!btn) return;
+    state.styleId = btn.dataset.style;
+    state.padPct = STYLE_PRESETS[state.styleId] || state.padPct;
+    syncUI(); saveSettings(); schedulePreview();
+  });
+
+  // 边距
+  $('padRange').addEventListener('input', function () {
+    state.padPct = Number(this.value);
+    if (state.styleId !== 'polaroid') state.styleId = 'none';
+    $('padVal').textContent = state.padPct + '%';
+    var sc = $('styleChips').querySelectorAll('.chip');
+    for (var i = 0; i < sc.length; i++) {
+      sc[i].classList.toggle('active', sc[i].dataset.style === state.styleId);
+    }
+    saveSettings(); schedulePreview();
+  });
+
+  // 颜色
+  $('swatches').addEventListener('click', function (e) {
+    var sw = e.target.closest('.sw');
+    if (!sw) return;
+    state.color = sw.dataset.color;
+    syncUI(); saveSettings(); schedulePreview();
+  });
+  $('colorPick').addEventListener('input', function () {
+    state.color = this.value.toUpperCase();
+    syncUI(); saveSettings(); schedulePreview();
+  });
+
+  // 圆角 / 投影
+  $('radRange').addEventListener('input', function () {
+    state.radiusPct = Number(this.value);
+    $('radVal').textContent = state.radiusPct + '%';
+    saveSettings(); schedulePreview();
+  });
+  $('shadowChk').addEventListener('change', function () {
+    state.shadow = this.checked;
+    saveSettings(); schedulePreview();
+  });
+
+  // 导出设置
+  $('fmtSeg').addEventListener('click', function (e) {
+    var btn = e.target.closest('button');
+    if (!btn) return;
+    state.format = btn.dataset.fmt;
+    syncUI(); saveSettings(); schedulePreview();
+  });
+  $('qRange').addEventListener('input', function () {
+    state.quality = Number(this.value);
+    $('qVal').textContent = state.quality + '%';
+    saveSettings(); schedulePreview();
+  });
+  $('sizeChips').addEventListener('click', function (e) {
+    var btn = e.target.closest('.chip');
+    if (!btn) return;
+    state.sizeMode = btn.dataset.size;
+    syncUI(); saveSettings(); schedulePreview();
+  });
+  $('customLong').addEventListener('input', function () {
+    var v = Number(this.value);
+    if (v >= 200) state.customLong = v;
+    state.sizeMode = 'custom';
+    syncSizeUI(); saveSettings(); schedulePreview();
+  });
+
+  // 导出动作
+  $('saveBtn').addEventListener('click', saveCurrent);
+  $('copyBtn').addEventListener('click', copyCurrent);
+  $('batchBtn').addEventListener('click', exportAll);
+
+  // 拖拽导入
+  ['dragenter', 'dragover'].forEach(function (t) {
+    window.addEventListener(t, function (e) {
+      e.preventDefault();
+      if (t === 'dragenter') dragDepth++;
+      stage.classList.add('dragover');
+      if (!images.length) dropzone.classList.add('show');
+    });
+  });
+  window.addEventListener('dragleave', function (e) {
+    e.preventDefault();
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0) stage.classList.remove('dragover');
+  });
+  window.addEventListener('drop', function (e) {
+    e.preventDefault();
+    dragDepth = 0;
+    stage.classList.remove('dragover');
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+      addFiles(e.dataTransfer.files);
+    }
+  });
+
+  // 粘贴导入
+  window.addEventListener('paste', function (e) {
+    if (!e.clipboardData) return;
+    var files = [];
+    var items = e.clipboardData.items || [];
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].kind === 'file' && items[i].type.indexOf('image/') === 0) {
+        var f = items[i].getAsFile();
+        if (f) files.push(f);
+      }
+    }
+    if (files.length) { e.preventDefault(); addFiles(files); }
+  });
+
+  // 键盘切换图片
+  window.addEventListener('keydown', function (e) {
+    if (!images.length) return;
+    if (e.key === 'ArrowLeft' && current > 0) { current--; renderThumbs(); drawPreview(); }
+    if (e.key === 'ArrowRight' && current < images.length - 1) { current++; renderThumbs(); drawPreview(); }
+  });
+
+  // 窗口尺寸变化
+  window.addEventListener('resize', schedulePreview);
+
+  /* ================= 启动 ================= */
+
+  // 离线缓存：只在 http/https 下注册，双击本地文件打开时自动跳过
+  if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () { /* 忽略失败，不影响正常使用 */ });
+    });
+  }
+
+  syncUI();
+  drawPreview();
+})();
+</script>
+</body>
+</html>
